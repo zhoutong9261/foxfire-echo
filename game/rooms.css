@@ -1,0 +1,69 @@
+.road,.sanctum,.shade{position:absolute;inset:0;padding-top:70px}
+.road{background:linear-gradient(#25180f90,transparent 21%,transparent 80%,#0c111ae0),url(art/road.png) center/cover}
+.mapTitle,.mapHp,.plaque{color:var(--ivory);background:#101722f5;border:1px solid #ffc978;border-radius:9px;box-shadow:0 3px 0 #2e210c,0 6px 15px #20121588;text-shadow:0 2px 3px #140f0a}
+.mapTitle{position:absolute;left:50%;transform:translateX(-50%);top:94px;width:444px;padding:9px 0 12px}
+.mapTitle small,.heading small,.plaque small,.seed{color:var(--gold);font:700 14px var(--sans);letter-spacing:2px}
+h1,h2{font:bold 46px var(--serif);margin:6px 0 10px}
+.mapTitle h1{font-size:34px;margin:3px 0 0}
+.mapHp{display:flex;align-items:center;gap:8px;position:absolute;left:28px;top:95px;font-weight:bold;padding:9px 14px}
+.mapHp svg{color:salmon}
+.paths{position:absolute;inset:0;fill:none;stroke-linecap:round;stroke:#ffdb98;stroke-width:6px;z-index:0}
+.paths path:first-child{stroke:#3a2119;stroke-width:10px}
+.paths path:last-child{stroke:#572c19;stroke-width:3px;stroke-dasharray:5 9}
+.paths .lit path:first-child{stroke-width:13px;stroke:#702214}
+.paths .lit path:nth-child(2){stroke:#e0431d;stroke-width:9px}
+.paths .lit path:last-child{stroke:#ffe890;stroke-width:4px;stroke-dasharray:10 10}
+.node{width:204px;height:168px;position:absolute;transform:translate(-50%,-53px)}
+.node .seal{position:relative;width:106px;height:106px;border-radius:50%;border:4px solid #e4b974;display:flex;align-items:center;justify-content:center;margin:auto;background:radial-gradient(#31627a,#0d1b30 72%);box-shadow:0 0 0 4px #2d201b,0 6px 14px #2d120abb}
+.node i{position:absolute;bottom:0;right:-10px;width:39px;height:39px;display:grid;place-items:center;border:2px solid var(--gold);background:#142137;border-radius:50%}
+.elite i,.node.boss i{color:var(--gold);background:#aa371d}
+.node.boss{transform:translate(-50%,-74px);height:214px}
+.node.boss .seal{width:148px;height:148px;background:radial-gradient(#812d8e,#211331);border-color:#ffc05a}
+.plaque{margin:7px auto 0;display:block;font:bold 20px var(--serif);padding:6px 8px;width:fit-content;min-width:161px}
+.plaque small{display:block;font-size:13px;letter-spacing:.5px;text-transform:uppercase}
+.dim{filter:grayscale(.9);opacity:.64}
+.selectable .seal{border-color:#fff89b;box-shadow:0 0 0 5px #b42d18,0 0 0 8px #ffef9a,0 0 22px 10px #ff9322}
+.selectable .plaque{background:#982619;border-color:#fff69d}
+.selectable:hover,.tiles:hover{scale:1.045;filter:brightness(1.15)}
+.visited i{background:#167055}
+.choices{display:flex;align-items:center;justify-content:center;gap:15px;position:absolute;bottom:22px;left:0;right:0}
+.roadchoice{border:2px solid #ffe193;border-radius:8px;background:#121723;display:flex;align-items:center;gap:10px;padding:12px 17px;font:bold 21px var(--serif);box-shadow:0 3px 10px #0007}
+.roadchoice b{color:#ffdc88;border:1px solid #a97e45;border-radius:50%;width:29px;height:29px}
+.roadchoice span{font:600 16px var(--sans);color:var(--gold)}
+.roadchoice:hover{background:#772c1d}
+.land{background:url(art/scrolls.png) no-repeat;background-size:471% auto;position:absolute;inset:0;border-radius:inherit}
+.land9{background-position:34% 98%}
+.land10{background-position:66% 97%}
+.land11{background-position:98% 98%}
+.primary,.secondary{min-height:51px;font:bold 21px var(--serif);padding:12px 30px;margin:5px}
+.secondary,.close{border:1px solid var(--edge);background:#111522e8;color:#ffde95;border-radius:10px}
+.secondary:hover,.close:hover{background:#2e2a29;border-color:var(--gold);color:white}
+.sanctum{background:linear-gradient(#0a101be6,#10131bb5 45%,#0a101bea 90%),url(art/shrine.png) center/cover no-repeat;box-shadow:inset 0 0 125px #070916}
+.heading{position:relative;margin-top:56px;text-shadow:0 2px 3px #090818}
+.heading small{letter-spacing:3px;font-size:16px}
+.heading p,.book p,.dialog p{margin:7px auto;color:#ffe6b4;font:500 19px var(--sans)}
+.offers{display:flex;justify-content:center;align-items:center;gap:123px;height:434px}
+.offers .card{transform:scale(1.41);transition:translate .2s}
+.offers .card:hover{translate:0 -12px;filter:drop-shadow(0 0 12px #f4cc79)}
+.shrines{gap:50px}
+.tiles{position:relative;width:247px;height:320px;border:2px solid var(--gold);border-radius:12px;background:#111823;font:bold 28px var(--serif);padding-top:202px}
+.tiles .land{bottom:auto;height:202px;background-size:408% auto;border-bottom:1px solid #fed18b}
+.tiles small{display:block;margin-top:8px;font:500 19px var(--sans);color:var(--gold)}
+.ending .spirit{margin:12px auto -5px}
+.lost .ending{background-image:linear-gradient(#0c081ca8,#16111ee0),url(art/eclipse.png)}
+.summary{display:flex;justify-content:center;gap:8px;margin:20px 0}
+.summary span{padding:5px 20px;color:#e8d4b9;width:172px;border-inline:1px solid #c7966d6b}
+.summary b{display:block;font:bold 29px var(--serif);color:var(--gold)}
+.seed{margin-top:19px;font-size:13px}
+.shade{display:grid;place-items:center;background:#050916c9;backdrop-filter:blur(5px)}
+.book{position:absolute;inset:86px 40px 22px;background:#101a28ed;border:1px solid #886646;border-radius:14px;padding:15px}
+.close{position:absolute;top:100px;right:62px;padding:10px;line-height:0}
+h2{font-size:34px}
+.book p{font-size:16px;margin-bottom:17px}
+.collection{display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;max-height:555px;gap:30px 17px;padding:10px 0 22px;overflow:auto}
+.collection button:hover{filter:brightness(1.14)}
+.dialog{background:#101925f7;padding:42px 50px;border-radius:16px;border:1px solid #dfae60;box-shadow:0 4px 28px #0009}
+.dialog p{margin:12px 0 25px}
+.dialog.guide{width:805px;padding:24px 45px}
+.guide p{margin:0;text-align:left;display:flex;border-top:1px solid #eeb86540;gap:14px;font-size:17px;line-height:1.45;padding:14px 0;color:#ffeacf}
+.guide b{min-width:154px;color:var(--gold);font:700 19px var(--serif);padding-top:2px}
