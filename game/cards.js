@@ -41,3 +41,75 @@ function intent(foe) {
   const bonus = kind === 'hit' || kind === 'eclipse' ? foe.power : 0;
   return [kind,base+bonus];
 }
+
+// Spell effects emit one cue per hit. Guard is applied before the next actor moves.
+function resolveCard(run, spell, events) {
+  const amount = spell.value;
+  const enemy = run.foes[run.aim];
+  function strike(base, index = run.aim) {
+    const target = run.foes[index];
+    if (target.hp === 0) return;
+    const opal = target.burn && run.charms.includes(3);
+    const damage = absorb(target, base + (opal ? 2 : 0));
+    events.push(['strike', index, damage]);
+  }
+  function protect(points) {
+    run.hero.block += points;
+    events.push(['guard', -1, points]);
+  }
+  function kindle(stacks) {
+    if (enemy.hp > 0 && stacks > 0) {
+      enemy.burn += stacks;
+      events.push(['burn', run.aim, stacks]);
+    }
+  }
+  function draw(requested) {
+    const drawn = drawHand(run, requested);
+    if (drawn > 0) events.push(['draw', -1, drawn]);
+  }
+  switch (spell.kind) {
+    case 0: strike(amount); break;
+    case 1: protect(amount); break;
+    case 2:
+      strike(3);
+      kindle(amount);
+      break;
+    case 3: draw(amount); break;
+    case 4:
+      strike(amount);
+      draw(1);
+      break;
+    case 5:
+      run.foes.forEach((target, i) => strike(amount + (target.burn ? 6 : 0), i));
+      break;
+    case 6: {
+      const flame = run.foes.some(target => target.hp > 0 && target.burn > 0);
+      protect(amount + (flame ? 5 : 0));
+      break;
+    }
+    case 7:
+      strike(amount);
+      strike(amount);
+      break;
+    case 8:
+      strike(amount);
+      kindle(enemy.burn);
+      break;
+    case 9:
+      protect(amount);
+      run.carry += 4;
+      break;
+    case 10:
+      run.energy++;
+      draw(amount);
+      events.push(['spark', -1, 1]);
+      break;
+    case 11: {
+      protect(amount);
+      const healed = Math.min(amount, run.hero.max - run.hero.hp);
+      run.hero.hp += healed;
+      if (healed) events.push(['heal', -1, healed]);
+      break;
+    }
+  }
+}

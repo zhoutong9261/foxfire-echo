@@ -86,7 +86,8 @@ function ending() {
     ${sprite(win?0:run.foes.find(f=>f.hp)?.id||1,235)}
     <div class="summary">${[[stats.wins,t('Battles won','胜场')],[stats.plays,t('Cards played','出牌')],[stats.echoes,t('Echoes','回响')],[run.deck.length,t('Deck size','牌组')]].map(([v,s])=>`<span><b>${v}</b>${s}</span>`).join('')}</div>
     ${button('new',t('New journey','全新旅程'))} ${button('retry',t('Replay seed','同种重试'),'secondary')}
-    <div class="seed">${t('SEED','种子')} · ${run.seed.toString(16).toUpperCase()}</div>
+    ${button('night',icon('eclipse',20)+' '+t('Nightfall','永夜挑战'),'secondary')}
+    <div class="seed">${run.night?t('NIGHTFALL','永夜'):t('NORMAL','普通')} · ${t('SEED','种子')} · ${run.seed.toString(16).toUpperCase()}</div>
   </section>`;
 }
 function cardBook() {
@@ -110,15 +111,62 @@ function guide() {
     [t('Echo','回响'),t('Every third card resolves twice for one cost. Charge carries between turns. Echo during Eclipse to cancel the boss attack.','每第三张牌免费再结算一次。进度跨回合保留。首领蓄力吞月时触发回响就能打断。')],
     [t('Block & Burn','格挡与灼烧'),t('Block lasts until your next turn. Burn bypasses Block before a foe acts, then drops by 1. Power increases future attacks.','格挡持续到自己下回合。灼烧在敌人行动前无视格挡造成伤害，随后减少一层。攻击提升持续整场战斗。')],
     [t('Hold & draw','留牌与洗牌'),t('Right-click or Shift + 1–7 to keep one card among your next 5. Hand limit 7. Discards reshuffle as needed. Vanish lasts one battle.','右键或 Shift + 数字键保留一张到下回合，占用五个起手位之一。手牌上限 7，抽完自动洗入弃牌。消散只持续本场战斗。')],
-    [t('Controls','快捷键'),t('1–7 cast · ← → target · Space end turn · D deck · A map · M mute · H help · R restart · Esc close','数字键出牌 · 左右选敌 · 空格结束回合 · D 牌组 · A 地图 · M 静音 · H 帮助 · R 重开 · Esc 关闭')]
+    [t('Controls','快捷键'),t('1–7 cast · ← → target · Space end turn · L battle log · D deck · A map · M mute · H help · R restart or Nightfall · Esc close','数字键出牌 · 左右选敌 · 空格结束回合 · L 战报 · D 牌组 · A 地图 · M 静音 · H 帮助 · R 重开或永夜挑战 · Esc 关闭')]
   ];
   return `<div class="dialog guide"><h2>${t('A lantern keeper’s guide','提灯手册')}</h2>${join(tips.map(([title,body])=>`<p><b>${title}</b><span>${body}</span></p>`))}</div>`;
 }
 function panelView() {
   if (panel==='route') return routeMap(false);
-  const inside=panel==='guide'?guide():panel==='reset'?
+  const inside=panel==='log'?battleHistory():panel==='guide'?guide():panel==='reset'?
     `<section class="dialog"><h2>${t('Leave this journey?','放弃本次旅程？')}</h2>
     <p>${t('Your deck and progress will reset.','当前牌组和旅程进度将重置。')}</p>
-    ${button('new',t('New journey','开启新旅程'))} ${button('close',t('Keep playing','继续游戏'),'secondary')}</section>`:cardBook();
+    ${button('new',t('New journey','开启新旅程'))}
+    ${button('night',icon('eclipse',20)+' '+t('Nightfall','永夜挑战'),'secondary')}
+    ${button('close',t('Keep playing','继续游戏'),'secondary')}
+    <p class="hard">${t('Nightfall gives enemies 20% more HP and +2 Power.','永夜模式中敌人生命提高 20%，攻击 +2。')}<br>
+    ${t('Your opening hand and enemy patterns shift each run.','每局随机起手，普通敌人的行动起点也会改变。')}</p></section>`:cardBook();
   return `<div class="shade">${inside}${button('close',icon('close'),'close')}</div>`;
+}
+
+// Reconstruct localized history from numeric events, including after a language change.
+function historyLine(event) {
+  const [cue, index, amount, attacker] = event;
+  const names = run.foes.map(foe => nameOf(Spirits[foe.id]));
+  const who = index < 0 ? nameOf(Spirits[0]) : names[index];
+  switch (cue) {
+    case 'strike':
+      return who + (amount ? ' −' + amount + ' HP' : t(' blocked', ' 格挡'));
+    case 'hurt':
+      return names[attacker] + ' → ' + who + (amount ? ' −' + amount + ' HP' : t(' blocked',' 格挡'));
+    case 'scorch':
+      return who + ' −' + amount + t(' from Burn',' 灼烧伤害');
+    case 'burn':
+      return who + ' +' + amount + t(' Burn',' 灼烧');
+    case 'guard':
+      return who + ' +' + amount + t(' Block',' 格挡');
+    case 'rage':
+      return who + ' +' + amount + t(' Power',' 攻击');
+    case 'heal': return who + ' +' + amount + ' HP';
+    case 'draw': return t('Draw ','抽牌 ') + amount;
+    case 'spark': return t('+1 energy','能量 +1');
+    case 'echo': return '<b>' + t('Echo','回响') + '</b>';
+    case 'break': return t('Eclipse interrupted','吞月已打断');
+    default: return '';
+  }
+}
+
+function battleHistory() {
+  const rows = run.combatLog.slice().reverse().map(entry => {
+    const [action, ...effects] = entry.events;
+    const turn = t('Turn ', '回合 ') + entry.turn;
+    const title = action[0] === 'play' ? nameOf(card(action[2]).name) : t('End turn','结束回合');
+    const detail = effects.map(historyLine).filter(Boolean).join('  ·  ');
+    return '<li><span>' + turn + '</span><b>' + title + '</b><div>' +
+      (detail || t('No effect','无效果')) + '</div></li>';
+  });
+  const list = rows.length ? rows.join('') : t('Play a card to begin.','打出第一张牌后开始记录。');
+  const title = t('Battle log','战斗记录') + ' · ' + nameOf(currentRoom(run).name);
+  const intro = t('Most recent actions first','最近的行动在上方');
+  return '<section class="book"><h2>' + title + '</h2><p>' + intro +
+    '</p><ol tabindex="0" class="history">' + list + '</ol></section>';
 }

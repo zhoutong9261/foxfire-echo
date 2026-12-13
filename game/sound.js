@@ -1,13 +1,19 @@
 // Foxfire's score and action sounds share a bank of struck strings and bells.
 const Sound = (() => {
   let ctx, bus, dust, clock, stopTimer, touched = false, muted = false;
-  let room = 'battle', step = 0, next = 0, lastHover = -1;
+  let room = 'battle', step = 0, next = 0;
+  const lastNote = new Map();
   const hz = n => 440 * 2 ** ((n - 69) / 12);
 
   function build() {
     ctx = new AudioContext();
     bus = ctx.createGain();
     const limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -18;
+    limiter.knee.value = 14;
+    limiter.ratio.value = 6;
+    limiter.attack.value = .002;
+    limiter.release.value = .12;
     bus.connect(limiter).connect(ctx.destination);
     // A soft, dark reflection under the eaves.
     const reflection = ctx.createDelay();
@@ -106,7 +112,7 @@ const Sound = (() => {
     } else {
       if (ctx.state !== 'running') ctx.resume().catch(() => {});
       if (clock) return;
-      bus.gain.setTargetAtTime(.8, ctx.currentTime, .02);
+      bus.gain.setTargetAtTime(.68, ctx.currentTime, .02);
       next = ctx.currentTime + .15;
       clock = setInterval(score, 100);
     }
@@ -137,11 +143,12 @@ const Sound = (() => {
   function play(cue) {
     if (!ctx || muted || document.hidden) return;
     const t = ctx.currentTime;
+    // An area hit can report several targets on the same audio frame.
+    if (t - (lastNote.get(cue) ?? -1) < (cue === 'hover' ? .09 : .065)) return;
+    lastNote.set(cue, t);
     const peal = (...keys) => keys.forEach((n, i) => bell(t + i * .105, n, .085));
     switch (cue) {
       case 'hover':
-        if (t - lastHover < .08) return;
-        lastHover = t;
         tone(t, 800, 910, .026, .085);
         break;
       case 'pick': string(t, 74, .09); break;

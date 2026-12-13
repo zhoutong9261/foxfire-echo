@@ -40,7 +40,7 @@ nav .deck b{color:white}
 .spirit{background-image:url(art/spirits.png);background-size:300% 200%;display:block;filter:drop-shadow(0px 7px 4px #05081799)}
 .unit .spirit,.shadow{position:absolute;left:50%;translate:-50% 0;bottom:44px;pointer-events:none}
 .unit .s0{bottom:27px}
-.unit .s1,.unit .s3{bottom:83px;animation:hover-spirit 3.6s ease-in-out infinite}
+.unit .s1,.unit .s3{bottom:83px;animation:hover-spirit 3.6s steps(8) infinite}
 .unit .s5{bottom:41px}
 .shadow{border-radius:50%;height:48px;bottom:41px;width:95%;background:radial-gradient(ellipse,#0c0813f5 3%,#08061175 50%,transparent 70%)}
 .chosen .shadow{box-shadow:inset 0 1px 2px 2px #ffde77,0 2px 12px #fc8421;outline:1px solid #ffcf6d;outline-offset:5px}
@@ -75,7 +75,7 @@ nav .deck b{color:white}
 .beats .pulse{animation:pulse .8s infinite alternate}
 .echoTitle{font:bold 25px var(--serif);color:var(--gold);letter-spacing:1px}
 .ready .echoTitle{color:#fff79c;text-shadow:0 0 12px #ff5800}
-@keyframes hover-spirit{50%{transform:translateY(8px)}}
+@keyframes hover-spirit{0%,100%{bottom:83px}50%{bottom:75px}}
 @keyframes pulse{to{filter:brightness(1.48);box-shadow:0 0 18px #ffa600}}
 #effects,#embers,#toast{pointer-events:none}
 #effects{z-index:21}

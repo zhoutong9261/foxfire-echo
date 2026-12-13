@@ -15,13 +15,16 @@ Open [game/index.html](game/index.html) in desktop Chrome. No install or server 
 - Click a foe or use **← →** to aim. Hover a foe to see its *next* move. The plaque above it shows the move it will make this turn.
 - Click a card, press **1–7**, or drag a card onto a foe. Hover to preview the result. Right-click or hold **Shift** with its number to keep one card in your next hand of five.
 - **Space** ends your turn. Your energy refills to three and unused Block expires. When your draw pile runs out, your discards are shuffled back in. Cards marked Vanish stay out until the next battle.
-- **D** opens your deck, **A** shows the route, **H** opens the guide, **Esc** closes it, **M** toggles audio, and **R** opens a restart confirmation.
+- **D** opens your deck, **A** shows the route, **L** opens the last 40 battle actions, **H** shows the guide, **Esc** closes it, and **M** toggles audio.
 - Fight an elite for a charm and an upgraded reward option, or rest and improve your deck. Skip a reward to heal. The fourth room can also let you remove a card.
 - Echo charge carries across turns within a battle. Echo during the Hollow Crown’s Eclipse turn to interrupt it. After victory or defeat, replay the same seed or start a different journey.
+- Press **R** for a fresh run or try **Nightfall**. In Nightfall, foes have 20% more health rounded up and two extra Power. Your opening hand is shuffled. Ordinary and elite foes can start at different points in their attack patterns. Hover to read one turn ahead.
 
 ## 离线试玩
 
 用桌面 Chrome 打开 [game/index.html](game/index.html)，点右上角「中」。选中夜鸦，依次打出「烬符」「回音铃」「火莲」，可以看到灼烧与回响如何配合。打完一张后手牌会补位，开局这套连招可以连按三次 **3**。右键留一张牌，空格结束回合，按 **H** 看说明。终点的噬月王准备吞月时，在该回合触发回响就能打断它。
+
+按 **L** 能翻看本场最近 40 次行动。按 **R** 可选择普通重开或进入「永夜挑战」。永夜模式随机起手，普通敌人和精英的初始行动也会变化，敌人生命提高 20% 并向上取整，攻击提升 2 点。
 
 ## Build and verify
 

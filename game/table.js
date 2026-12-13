@@ -92,7 +92,7 @@ function battleTable() {
   const charms=run.charms.map(i=>`<span class="charm" title="${nameOf(Charms[i])} · ${nameOf(Charms[i].slice(2))}">${icon(['petal','guard','stun','burn'][i],24)}</span>`).join('');
   const danger=run.foes.find(f=>f.id===5 && intent(f)[0]==='eclipse');
   return `
-    <div class="turn">${t('TURN','回合')} ${run.turn}<span>${icon('hit',18)}${forecast} ${t('incoming','来袭')}</span></div>
+    <button class="turn" data-do="log" title="${t('Battle log [L]','战斗记录 [L]')}">${run.night?icon('eclipse',20):''}${t('TURN','回合')} ${run.turn}<span>${icon('hit',18)}${forecast} ${t('incoming','来袭')}</span></button>
     <div class="charms">${charms}</div>
     <div class="unit hero" id="unit-1"><span class="shadow"></span>${sprite(0,316)}${life(run.hero,-1)}</div>
     ${join(run.foes.map(enemy))}

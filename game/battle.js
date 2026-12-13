@@ -1,152 +1,182 @@
-// The rules have no timers. An action returns a sequence of cues for the renderer.
-function startBattle(run,room) {
-  run.phase='battle';
-  const level = run.route.length, elite = room.type==='elite';
-  run.foes=room.team.map((id)=>{
-    const max=Spirits[id][2]+(level===5 ? 0 : 3*(level-1))+(elite ? 6 : 0);
-    return {id,max,hp:max,step:0,power:level===5 ? 0 : Math.floor(level/2),burn:0,block:0};
-  });
-  Object.assign(run,{turn:1,aim:0,held:-1,charge:+run.charms.includes(0),carry:0,hand:[],
-    draw:shuffle(run,run.deck),discard:[],vanished:[],energy:3+run.charms.includes(2)});
-  // A teaching hand demonstrates how to mark a target, ring the bell and echo the lotus.
-  if (level===1) {
-    run.hand=[0,1,2,3,5];
-    for (const id of run.hand) run.draw.splice(run.draw.indexOf(id),1);
-  } else drawHand(run,5);
+// Combat is deterministic. A single cast or pass returns a list of cues for the stage.
+// Keep rule decisions here so a hover preview can play the same action on a copy.
+function summonSpirit(id, room, depth, night) {
+  const leader = room.type === 'boss';
+  const trial = room.type === 'elite';
+  const health = Spirits[id][2] + (leader ? 0 : (depth - 1) * 3) + (trial ? 6 : 0);
+  const max = night ? Math.ceil(health * 1.2) : health;
+  const power = (leader ? 0 : Math.floor(depth / 2)) + (night ? 2 : 0);
+  // Nightfall starts each ordinary foe at a seeded point in its pattern.
+  const step = night && !leader ? room.offsets[id] : 0;
+  return { id, step, max, hp: max, power, burn: 0, block: 0, stunned: false };
 }
-function drawHand(run,count) {
-  while (count-- && run.hand.length<7) {
-    if (!run.draw.length) {
-      if (!run.discard.length) break;
-      run.draw=shuffle(run,run.discard);
-      run.discard=[];
+
+function startBattle(run, room) {
+  const depth = run.route.length;
+  run.phase = 'battle';
+  run.foes = room.team.map(id => summonSpirit(id, room, depth, run.night));
+  run.hero.block = 0;
+  run.aim = 0;
+  run.held = -1;
+  run.turn = 1;
+  run.carry = 0;
+  run.charge = run.charms.includes(0) ? 1 : 0;
+  run.energy = run.charms.includes(2) ? 4 : 3;
+  run.draw = shuffle(run, run.deck);
+  run.hand = [];
+  run.discard = [];
+  run.vanished = [];
+  run.combatLog = [];
+  if (depth === 1 && !run.night) {
+    // A repeatable first puzzle. All later hands depend on the seed and draft.
+    for (const id of [0, 1, 2, 3, 5]) {
+      const at = run.draw.indexOf(id);
+      if (at !== -1) run.hand.push(...run.draw.splice(at, 1));
     }
-    run.hand.push(run.draw.pop());
   }
+  drawHand(run, 5 - run.hand.length);
 }
+
+function drawHand(run, requested) {
+  let count = 0;
+  while (count < requested && run.hand.length < 7) {
+    if (!run.draw.length && run.discard.length) {
+      run.draw = shuffle(run, run.discard);
+      run.discard.length = 0;
+    }
+    if (!run.draw.length) break;
+    run.hand.push(run.draw.pop());
+    count++;
+  }
+  return count;
+}
+
 function liveTarget(run) {
-  if (!run.foes[run.aim]?.hp) run.aim=run.foes.findIndex(f=>f.hp>0);
+  if (run.foes[run.aim]?.hp > 0) return run.foes[run.aim];
+  run.aim = run.foes.findIndex(foe => foe.hp > 0);
   return run.foes[run.aim];
 }
-function absorb(unit,amount) {
-  const prevented=Math.min(unit.block,amount);
-  unit.block-=prevented;
-  const loss=Math.min(unit.hp,amount-prevented);
-  unit.hp-=loss;
-  return loss;
+
+function absorb(unit, amount) {
+  const blocked = Math.min(unit.block, amount);
+  const lost = Math.min(unit.hp, amount - blocked);
+  unit.block -= blocked;
+  unit.hp -= lost;
+  return lost;
 }
-function resolveCard(run,c,events) {
-  const n=c.value;
-  function hit(amount,target=run.aim) {
-    const f=run.foes[target];
-    if (!f?.hp) return;
-    if (f.burn && run.charms.includes(3)) amount+=2;
-    const loss=absorb(f,amount);
-    events.push(['strike',target,loss]);
+
+function triggerEcho(run, spell, events) {
+  run.stats.echoes++;
+  events.push(['echo', -1, 2]);
+  if (run.charms.includes(1)) {
+    run.hero.block += 4;
+    events.push(['guard', -1, 4]);
   }
-  function ward(amount) {
-    run.hero.block+=amount;
-    events.push(['guard',-1,amount]);
+  for (const [index, foe] of run.foes.entries()) {
+    if (foe.hp && intent(foe)[0] === 'eclipse') {
+      foe.stunned = true;
+      events.push(['break', index, 0]);
+    }
   }
-  function burn(amount) {
-    const f=run.foes[run.aim];
-    if (!f?.hp || !amount) return;
-    f.burn+=amount;
-    events.push(['burn',run.aim,amount]);
+  // If the first cast killed its target, redirect the free repeat to the next foe.
+  if (liveTarget(run)) resolveCard(run, spell, events);
+}
+
+function recordAction(run, events) {
+  run.combatLog.push({ turn: run.turn, events });
+  if (run.combatLog.length > 40) run.combatLog.shift();
+  return events;
+}
+
+function playCard(run, index) {
+  if (run.phase !== 'battle' || !Number.isInteger(index) || index < 0 || index >= run.hand.length) return [];
+  const id = run.hand[index];
+  const spell = card(id);
+  if (spell.cost > run.energy) return [];
+
+  run.energy -= spell.cost;
+  run.stats.plays++;
+  run.hand.splice(index, 1);
+  if (index === run.held) run.held = -1;
+  if (index < run.held) run.held--;
+
+  const events = [['play', index, id]];
+  run.charge = (run.charge + 1) % 3;
+  resolveCard(run, spell, events);
+  if (run.charge === 0) triggerEcho(run, spell, events);
+
+  // A card in flight never enters a reshuffle caused by its own draw.
+  const destination = spell.vanish ? run.vanished : run.discard;
+  destination.push(id);
+  if (!liveTarget(run)) earnReward(run);
+  return recordAction(run, events);
+}
+
+function enemyAction(run, foe, index, events) {
+  if (foe.hp === 0) return;
+  foe.block = 0;
+  if (foe.burn > 0) {
+    const damage = absorb(foe, foe.burn);
+    foe.burn--;
+    events.push(['scorch', index, damage]);
+    if (foe.hp === 0) return;
   }
-  function draw(n) {
-    const before=run.hand.length;
-    drawHand(run,n);
-    if (run.hand.length>before) events.push(['draw',-1,run.hand.length-before]);
+
+  const [kind, amount] = intent(foe);
+  switch (kind) {
+    case 'guard':
+      foe.block = amount;
+      events.push(['guard', index, amount]);
+      break;
+    case 'rage':
+      foe.power += amount;
+      events.push(['rage', index, amount]);
+      break;
+    case 'hit':
+    case 'eclipse':
+      events.push(['hurt', -1, absorb(run.hero, amount), index]);
+      break;
   }
-  switch(c.kind) {
-    case 0: hit(n); break;
-    case 1: ward(n); break;
-    case 2: hit(3); burn(n); break;
-    case 3: draw(n); break;
-    case 4: hit(n); draw(1); break;
-    case 5: run.foes.forEach((f,i)=>hit(n+(f.burn?6:0),i)); break;
-    case 6: ward(n+(run.foes.some(f=>f.hp&&f.burn)?5:0)); break;
-    case 7: hit(n); hit(n); break;
-    case 8: hit(n); burn(run.foes[run.aim]?.burn); break;
-    case 9: ward(n); run.carry+=4; break;
-    case 10: run.energy++; draw(n); events.push(['spark',-1,1]); break;
-    case 11: {
-      ward(n);
-      const gain=Math.min(n,run.hero.max-run.hero.hp);
-      run.hero.hp+=gain;
-      if (gain) events.push(['heal',-1,gain]);
+  foe.stunned = false;
+  foe.step++;
+  if (foe.id === 5 && foe.step % 4 === 0) foe.power += 3;
+}
+
+function endTurn(run) {
+  if (run.phase !== 'battle') return [];
+  const events = [['turn', -1, 0]];
+  run.stats.turns++;
+  const reserve = run.held >= 0 ? run.hand.splice(run.held, 1) : [];
+  run.discard.push(...run.hand);
+  run.held = -1;
+  run.hand = reserve;
+  for (const [i, foe] of run.foes.entries()) {
+    enemyAction(run, foe, i, events);
+    if (run.hero.hp === 0) {
+      run.phase = 'lost';
       break;
     }
   }
-}
-function playCard(run,index) {
-  if (run.phase!=='battle' || run.hand[index]===undefined) return [];
-  const id=run.hand[index], c=card(id);
-  if (c.cost>run.energy) return [];
-  const events=[['play',index,id]];
-  run.energy-=c.cost;
-  run.stats.plays++;
-  run.hand.splice(index,1);
-  if (index===run.held) run.held=-1;
-  else if (index<run.held) run.held--;
-  run.charge=(run.charge+1)%3;
-  resolveCard(run,c,events);
-  if (!run.charge) {
-    run.stats.echoes++;
-    events.push(['echo',-1,2]);
-    if (run.charms.includes(1)) { run.hero.block+=4; events.push(['guard',-1,4]); }
-    run.foes.forEach((foe,i)=>{
-      if (foe.hp && intent(foe)[0]==='eclipse') {
-        foe.stunned=true;
-        events.push(['break',i,0]);
-      }
-    });
-    if (liveTarget(run)) resolveCard(run,c,events);
+  recordAction(run, events);
+  if (run.phase === 'lost') return events;
+  if (!liveTarget(run)) {
+    earnReward(run);
+    return events;
   }
-  (c.vanish?run.vanished:run.discard).push(id);
-  if (!liveTarget(run)) earnReward(run);
-  return events;
-}
-function endTurn(run) {
-  if (run.phase!=='battle') return [];
-  const events=[['turn',-1,0]];
-  run.stats.turns++;
-  const kept=run.held<0?[]:run.hand.splice(run.held,1);
-  run.discard.push(...run.hand);
-  run.hand=kept;
-  run.held=-1;
-  for (const [i,foe] of run.foes.entries()) {
-    if (!foe.hp) continue;
-    foe.block=0;
-    if (foe.burn) {
-      const loss=absorb(foe,foe.burn--);
-      events.push(['scorch',i,loss]);
-      if (!foe.hp) continue;
-    }
-    const [kind,amount]=intent(foe);
-    if (kind==='guard') {foe.block=amount; events.push(['guard',i,amount]);}
-    if (kind==='rage') {foe.power+=amount; events.push(['rage',i,amount]);}
-    if (kind==='hit' || kind==='eclipse') {
-      const loss=absorb(run.hero,amount);
-      events.push(['hurt',-1,loss,i]);
-      if (!run.hero.hp) {run.phase='lost'; return events;}
-    }
-    foe.stunned=false;
-    foe.step++;
-    if (foe.id===5 && foe.step%4===0) foe.power+=3;
-  }
-  if (!liveTarget(run)) {earnReward(run); return events;}
-  run.hero.block=run.carry;
-  run.carry=0;
+  run.hero.block = run.carry;
+  run.carry = 0;
+  run.energy = 3;
   run.turn++;
-  run.energy=3;
-  drawHand(run,5-run.hand.length);
+  drawHand(run, 5 - run.hand.length);
   return events;
 }
+
 function incomingDamage(run) {
-  return run.foes.reduce((sum,f)=>{
-    const [kind,n]=intent(f);
-    return sum+(f.hp>f.burn && ['hit','eclipse'].includes(kind)?n:0);
-  },0);
+  let total = 0;
+  for (const foe of run.foes) {
+    if (foe.hp <= foe.burn) continue;
+    const [action, amount] = intent(foe);
+    if (action === 'hit' || action === 'eclipse') total += amount;
+  }
+  return total;
 }

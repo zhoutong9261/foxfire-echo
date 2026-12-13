@@ -2,9 +2,9 @@ function fitStage() {
   const scale=Math.min(innerWidth/1280,innerHeight/800);
   $('game').style.transform=`scale(${scale}) translate(-50%,-50%)`;
 }
-function restart(seed=crypto.getRandomValues(new Uint32Array(1))[0]) {
+function restart(seed=crypto.getRandomValues(new Uint32Array(1))[0], night=false) {
   panel='';
-  run=newJourney(seed);
+  run=newJourney(seed, night);
   $('effects').replaceChildren();
   $('toast').textContent='';
   display();
@@ -23,7 +23,12 @@ function interact(action,i) {
     else togglePanel(action);
   }
   else if (action==='close') panel='';
-  else if (action==='new' || action==='retry') {restart(action==='retry'?run.seed:undefined);return;}
+  else if (action==='new' || action==='retry' || action==='night') {
+    if (action==='retry') restart(run.seed, run.night);
+    else restart(undefined, action==='night');
+    return;
+  }
+  else if (action==='log' && (run.phase==='battle'||panel==='log')) togglePanel('log');
   else if (panel) {
     if (['temper','remove'].includes(panel) && action==='choose') {
       tendShrine(run,panel,i);panel='';
@@ -115,7 +120,7 @@ document.addEventListener('keydown',e=>{
   if (busy||e.repeat||drag) return;
   Sound.unlock();
   const key=e.key.toLowerCase();
-  const keys={h:'guide',d:'deck',a:'route',m:'sound',r:'reset',escape:panel?'close':'guide'};
+  const keys={h:'guide',d:'deck',a:'route',m:'sound',r:'reset',l:'log',escape:panel?'close':'guide'};
   if(keys[key]) {e.preventDefault();interact(keys[key]);return;}
   if(panel) return;
   const digit=e.code.startsWith('Digit')?Number(e.code.slice(-1))-1:Number(key)-1;

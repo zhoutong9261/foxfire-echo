@@ -1,11 +1,11 @@
 .tray{position:absolute;bottom:0;height:271px;width:100%;background:radial-gradient(ellipse at bottom,#1b3044 0%,transparent 67%),linear-gradient(#171d26,#090c14);border-top:2px solid #b48242;box-shadow:0 -3px #141116,0 -4px #d2a566,0 -12px 23px #10111a99}
 .tray:after{content:"";display:block;position:absolute;inset:7px;border:1px solid #c3975245;pointer-events:none}
-.hand{position:absolute;left:50%;top:523px;z-index:4}
+.hand{position:absolute;left:50%;top:523px;z-index:4;--width:174px;--height:245px;--fan:1;--spread:1;--raise:8px;--zoom:1.06}
 .card{--tone:#8d2818;--low:#460e0d;--trim:#ffcc71;position:relative;width:174px;height:245px;color:#331808;text-align:center;display:block;font:16px var(--sans);filter:drop-shadow(0 6px 5px #000a)}
 .card.tide{--tone:#19617d;--low:#0c2d45;--trim:#9de3e8}
 .card.sun{--tone:#97601d;--low:#57300d;--trim:#ffdc87}
 .card.moon{--tone:#784687;--low:#351843;--trim:#f0baff}
-.hand .card{position:absolute;left:-87px;top:0;transform:translate(var(--x),var(--y)) rotate(var(--a));transition:transform .16s,filter .15s;touch-action:none}
+.hand .card{position:absolute;width:var(--width);height:var(--height);left:calc(var(--width) / -2);top:0;--tilt:calc(var(--a) * var(--fan));--arc:calc(var(--y) * var(--fan));transform:translate(calc(var(--x) * var(--spread)),var(--arc)) rotate(var(--tilt));transition:filter .15s;touch-action:none}
 .card .paper{position:absolute;display:block;inset:0;border-radius:12px;border:3px solid #382212;box-shadow:0 0 0 2px #e8b357,inset 0 0 0 2px #f7c675,inset 0 0 18px 5px #bb7424a8;overflow:hidden;background:linear-gradient(90deg,#eeb96d,#ffe9b9 12%,#fff2cb 43%,#ffe4ab 89%,#ebb564)}
 .painting{position:absolute;top:0;left:0;right:0;height:131px;background-image:url(art/scrolls.png);background-size:407% auto;box-shadow:inset 0 0 0 2px var(--trim),inset 0 0 0 4px var(--low)}
 .painting:after,.painting:before{position:absolute;content:"";background:linear-gradient(45deg,var(--low),var(--tone),var(--trim));width:26px;height:26px;transform:rotate(45deg);top:-14px;right:-14px;border:2px solid var(--trim)}
@@ -23,9 +23,17 @@
 .tempered .ribbon{color:#ffff87}
 .tempered .paper{box-shadow:0 0 0 3px #ffde6c,0 0 20px #f5b335}
 .charged .card:not(.cold) .paper{box-shadow:0 0 0 3px #fff9a6,0 0 17px #fa8d21}
-.cold{filter:grayscale(.6) brightness(.68) drop-shadow(0 5px 5px #0009);cursor:not-allowed}
-.hand .card:is(:hover,:focus-visible){z-index:8;transform:translate(var(--x),-13px) scale(1.07);filter:drop-shadow(0 0 11px #ffcc58)}
-.hand .cold:hover{filter:grayscale(.5);transform:translate(var(--x),-14px)}
+.cold{filter:drop-shadow(0 5px 5px #0009);cursor:not-allowed}
+.cold .paper{filter:grayscale(.65) brightness(.76)}
+.cold .cost{background:radial-gradient(circle at 40% 25%,#a45450,#73312c 45%,#2b141b 80%);border-color:#f5b59d;box-shadow:0 0 0 2px #382128,1px 4px 7px #070612bd,inset 0 0 0 2px #451819}
+/* Lift the face and cost together. The button stays put under the pointer. */
+.hand .paper,.hand .cost{transition:transform .16s,filter .15s}
+.hand .cost{transform-origin:calc(var(--width) / 2 + 6px) calc(var(--height) / 2 + 6px)}
+.hand .card:is(:hover,:focus-visible){z-index:8;outline:none;filter:drop-shadow(0 0 10px #ffcc58)}
+.hand .card:is(:hover,:focus-visible) :is(.paper,.cost){transform:rotate(calc(-1 * var(--tilt))) translateY(calc(-1 * var(--arc) - var(--raise))) scale(var(--zoom))}
+.hand .card:focus-visible .paper{outline:3px solid white;outline-offset:3px}
+.hand .cold:is(:hover,:focus-visible){filter:drop-shadow(0 0 9px #ef9067)}
+.hand .cold:is(:hover,:focus-visible) .paper{filter:grayscale(.45)}
 .energy,.pile,.end{width:152px;position:absolute;z-index:4;font-weight:600;color:#ffe3a0}
 .energy{left:9px;top:554px;letter-spacing:3px;font-size:15px;color:#9beaff}
 .energy div{display:flex;align-items:baseline;justify-content:center;position:relative;width:93px;height:93px;background:radial-gradient(circle at 36% 27%,#9efaff,#1daed2 22%,#14527b 58%,#1c2249 80%);font:bold 48px/86px var(--serif);letter-spacing:-1px;color:#fff;border:3px solid #ffdf8e;border-radius:100%;margin:0 auto 10px;text-shadow:0 3px 3px #061628;box-shadow:0 0 0 3px #3e3126,0 0 0 4px #c9a050,0 0 24px #2ac9fe6b,inset 0 0 0 2px #034765,inset 0 0 12px #59e5ff}
@@ -46,11 +54,32 @@
 .end:active,.primary:active{translate:0 2px}
 :lang(zh) .ability{font-size:15px}
 :lang(zh) .ribbon{letter-spacing:2px}
+.ribbon{white-space:nowrap}
 .tempered .ribbon{font-size:17px}
-.kept{position:absolute;top:3px;right:3px;font:700 13px var(--sans);letter-spacing:1px;padding:4px 8px;border:1px solid #ffeda9;background:#135549;color:#ffeeb3;border-radius:4px 8px}
+.kept{position:absolute;top:5px;right:5px;font:700 13px var(--sans);letter-spacing:1px;padding:4px 7px;border:1px solid #ffeda9;background:linear-gradient(#207f74,#074238);color:#fffacb;border-radius:4px 6px;box-shadow:0 0 0 2px #072d2b,0 2px 5px #000a}
+.hand .card .paper:has(.kept){box-shadow:0 0 0 3px #83f3d6,0 0 12px #12c0b4}
+/* Draw effects can fill a sixth or seventh slot. Shorten the art and
+   leave the text its own space instead of stacking the card edges. */
+.hand:has(> :nth-child(6)){--width:147px;--height:234px;--spread:1.065;--fan:.55;--raise:17px;--zoom:1.09;--art:110px;--title:18px;--plus:16px;--text:15px;top:536px}
+.hand:has(> :nth-child(7)){--width:127px;--height:226px;--spread:1.095;--fan:.36;--raise:22px;--zoom:1.115;--art:94px;--title:16px;--plus:15px;--text:14px;top:545px}
+.hand:has(> :nth-child(6)) .painting{height:var(--art)}
+.hand:has(> :nth-child(6)) .ribbon{top:calc(var(--art) - 5px);font-size:var(--title)}
+.hand:has(> :nth-child(6)) .tempered .ribbon{font-size:var(--plus)}
+.hand:has(> :nth-child(6)) .ribbon:before,.hand:has(> :nth-child(6)) .ribbon:after{display:none}
+.hand:has(> :nth-child(6)) .ability{top:calc(var(--art) + 31px);bottom:24px;height:auto;padding-inline:5px;font-size:var(--text);text-wrap:balance;line-height:1.3}
+.hand:has(> :nth-child(6)) .scroll-end:after,.hand:has(> :nth-child(6)) .scroll-end:before{width:31px}
+.hand:has(> :nth-child(6)) .cost{font-size:25px;width:39px;height:39px;line-height:33px}
+:lang(zh) .hand:has(> :nth-child(6)) .ability{font-size:calc(var(--text) - 1px);padding-inline:2px;line-height:1.2}
 #preview:not(:empty){pointer-events:none;position:absolute;z-index:4;bottom:421px;left:515px;transform:translateX(-50%);background:#0e1928f5;border:1px solid #e7b362;border-radius:10px;padding:12px 17px;box-shadow:0 3px 12px #0009;font-size:17px;line-height:1.45;white-space:nowrap}
 #preview small{display:block;color:#c6d2e2;font-size:14px;margin-top:5px}
 #preview b{color:var(--gold)}
+#preview .prediction{display:block;font:bold 19px var(--serif);margin-bottom:6px;color:var(--gold)}
+#preview .gain{color:#9ceecf}
+#preview .loss{color:#ffa687}
+#preview .shield{color:#a6eaff}
+#preview .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#preview .numbers{display:flex;gap:10px}
 #preview .intent{position:static;margin:8px auto;transform:none;font-size:17px;height:35px}
-.delta{position:absolute;height:100%;background:repeating-linear-gradient(135deg,#ffdd80ac 0 3px,#531c1891 3px 7px)}
+.delta{position:absolute;top:0;height:100%;background:repeating-linear-gradient(135deg,#ffdd80ac 0 3px,#531c1891 3px 7px)}
+.delta.heal{background:repeating-linear-gradient(135deg,#a3ffdc 0 3px,#1a6b5a 3px 7px)}
 .hp span{z-index:1}
